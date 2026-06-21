@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WeatherNow Pro</title>
+
+    <link rel="stylesheet" href="style.css">
+
+    <!-- Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+
+    <!-- Chart.js (for future hourly graph) -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+
+<body>
+
+    <div class="container">
+
+        <!-- HEADER -->
+        <div class="top-bar">
+            <h1><i class="fa-solid fa-cloud-sun"></i> WeatherNow</h1>
+
+            <!-- Dark Mode Toggle -->
+            <button class="toggle-btn" onclick="toggleDarkMode()">
+                🌙
+            </button>
+        </div>
+
+        <!-- SEARCH -->
+        <div class="search-box">
+            <input 
+                type="text" 
+                id="cityInput" 
+                placeholder="Search city (e.g Lagos, London...)"
+            >
+            <button id="searchBtn">
+                <i class="fa-solid fa-search"></i>
+            </button>
+        </div>
+
+        <!-- FAVORITES -->
+        <div class="favorites">
+            <p>⭐ Favorites:</p>
+            <div id="favList"></div>
+        </div>
+
+        <!-- CURRENT WEATHER -->
+        <div class="weather-card">
+
+            <h2 id="cityName">🌍 Loading...</h2>
+
+            <div class="weather-icon">🌏</div>
+
+            <h1 id="temperature">--°C</h1>
+
+            <p id="condition">--</p>
+
+            <div class="details">
+                <div class="detail">
+                    <i class="fa-solid fa-droplet"></i>
+                    <p>Humidity</p>
+                    <span id="humidity">--%</span>
+                </div>
+
+                <div class="detail">
+                    <i class="fa-solid fa-wind"></i>
+                    <p>Wind</p>
+                    <span id="wind">-- km/h</span>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- HOURLY GRAPH (future feature) -->
+        <div class="graph-box">
+            <canvas id="hourlyChart"></canvas>
+        </div>
+
+        <!-- FORECAST -->
+        <h2 class="forecast-title">7-Day Forecast</h2>
+
+        <div class="forecast" id="forecast"></div>
+<button class="location-btn"><a href="futureforecast.html">Future Forecast</a>
+
+</button>
+        <!-- AUTO LOCATION BUTTON -->
+        <button class="location-btn" onclick="getLocationWeather()">
+            📍 Use My Location
+        </button>
+
+    </div>
+
+    <script src="script.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</body>
+</html>

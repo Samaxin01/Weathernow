@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Future Forecast - WeatherNow</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <style>
+        body {
+            padding: 20px;
+            transition: 0.4s;
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+
+        .back-btn {
+            padding: 10px;
+            border: none;
+            border-radius: 10px;
+            background: #00c6ff;
+            color: white;
+            cursor: pointer;
+        }
+
+        .top-info {
+            margin-bottom: 15px;
+            font-size: 14px;
+            opacity: 0.9;
+        }
+
+        .dropdown {
+            width: 100%;
+            padding: 10px;
+            border-radius: 10px;
+            margin-bottom: 15px;
+            border: none;
+        }
+
+        .forecast-container {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .card {
+            background: rgba(255,255,255,0.15);
+            padding: 12px;
+            border-radius: 12px;
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .prediction {
+            font-size: 12px;
+            opacity: 0.8;
+            margin-top: 5px;
+        }
+
+        .chart-box {
+            margin-top: 20px;
+            background: rgba(255,255,255,0.1);
+            padding: 10px;
+            border-radius: 12px;
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- HEADER -->
+    <div class="header">
+        <h2>📅 Future Forecast</h2>
+        <button class="back-btn" onclick="window.location.href='index.html'">⬅ Back</button>
+    </div>
+
+    <!-- DATE -->
+    <div class="top-info" id="todayDate"></div>
+
+    <!-- FAVORITE CITY SELECT -->
+    <select id="citySelect" class="dropdown"></select>
+
+    <!-- FORECAST LIST -->
+    <div class="forecast-container" id="forecastContainer"></div>
+
+    <!-- HOURLY CHART -->
+    <div class="chart-box">
+        <canvas id="hourlyChart"></canvas>
+    </div>
+
+<script>
+
+// =====================
+// DARK MODE SYNC 🌙
+// =====================
+if (localStorage.getItem("darkMode") === "true") {
+    document.body.style.background = "#0f172a";
+    document.body.style.color = "#fff";
+}
+
+// =====================
+// DATE DISPLAY 📅
+// =====================
+const today = new Date();
+document.getElementById("todayDate").textContent =
+    `📅 Today: ${today.toDateString()}`;
+
+// =====================
+// FAVORITES LOAD ⭐
+// =====================
+const favorites = JSON.parse(localStorage.getItem("favorites")) || [];
+const select = document.getElementById("citySelect");
+
+favorites.forEach(city => {
+    const option = document.createElement("option");
+    option.value = city;
+    option.textContent = city;
+    select.appendChild(option);
+});
+
+// =====================
+// LOAD FORECAST
+// =====================
+select.addEventListener("change", loadForecast);
+
+async function loadForecast() {
+
+    const city = select.value || localStorage.getItem("lastCity") || "Abuja";
+
+    const geo = await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${city}&count=1`);
+    const geoData = await geo.json();
+
+    if (!geoData.results) return;
+
+    const { latitude, longitude } = geoData.results[0];
+
+    const res = await fetch(`
+        https://api.open-meteo.com/v1/forecast?
+        latitude=${latitude}&longitude=${longitude}
+        &hourly=temperature_2m
+        &daily=temperature_2m_max,temperature_2m_min,weathercode
+        &timezone=auto
+    `.replace(/\s/g, ""));
+
+    const data = await res.json();
+
+    renderForecast(data.daily);
+    renderChart(data.hourly);
+}
+
+// =====================
+// FORECAST + NATURAL LANGUAGE
+// =====================
+function renderForecast(daily) {
+
+    const container = document.getElementById("forecastContainer");
+
+    const days = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
+
+    let html = "";
+
+    for (let i = 0; i < 7; i++) {
+
+        const date = new Date();
+        date.setDate(date.getDate() + i);
+
+        const label = i === 1 ? "Tomorrow" : days[date.getDay()];
+
+        const max = daily.temperature_2m_max[i];
+        const min = daily.temperature_2m_min[i];
+        const code = daily.weathercode[i];
+
+        const weatherText =
+            code === 0 ? "Sunny ☀️" :
+            code <= 3 ? "Cloudy ☁️" :
+            code <= 67 ? "Rainy 🌧️" : "Storm ⛈️";
+
+        // 🧠 SIMPLE WEATHER SENTENCE
+        const sentence = `It will be ${weatherText} on ${date.toDateString()} by afternoon`;
+
+        html += `
+            <div class="card">
+                <div>
+                    <strong>${label}</strong><br>
+                    ${weatherText}
+                    <div class="prediction">${sentence}</div>
+                </div>
+
+                <div>
+                    ${Math.round(max)}° / ${Math.round(min)}°
+                </div>
+            </div>
+        `;
+    }
+
+    container.innerHTML = html;
+}
+
+// =====================
+// HOURLY GRAPH 📊
+// =====================
+let chartInstance = null;
+
+function renderChart(hourly) {
+
+    const ctx = document.getElementById("hourlyChart").getContext("2d");
+
+    const labels = hourly.time.slice(0, 12).map(t => {
+        return new Date(t).getHours() + ":00";
+    });
+
+    const temps = hourly.temperature_2m.slice(0, 12);
+
+    if (chartInstance) chartInstance.destroy();
+
+    chartInstance = new Chart(ctx, {
+        type: "line",
+        data: {
+            labels,
+            datasets: [{
+                label: "Hourly Temp",
+                data: temps,
+                borderColor: "#00c6ff",
+                fill: true,
+                tension: 0.4
+            }]
+        }
+    });
+}
+
+// INIT
+loadForecast();
+
+</script>
+
+</body>
+</html>
